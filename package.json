@@ -1,0 +1,20 @@
+{
+  "name": "tick",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Video calls with tutors and experts, paid by the second over Fiber Network",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "start:env": "node --env-file=.env server.js",
+    "test": "node --test test/*.test.js",
+    "lint": "eslint .",
+    "build": "node scripts/build.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.0.0"
+  }
+}

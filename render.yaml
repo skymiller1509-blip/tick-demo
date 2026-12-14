@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: tick-demo
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: TICK_MODE
+        value: mock
+      - key: NODE_VERSION
+        value: "20"

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tick: pay by the second for expert calls</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23FF5A1F'/><path d='M16 8v8l5 3' stroke='%2314110F' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+</head>
+<body>
+  <div id="mode-banner" class="mode-banner" hidden></div>
+  <header class="top">
+    <a href="/" class="brand"><span class="dot"></span>Tick</a>
+    <span class="tagline">Video calls with experts, paid by the second over Fiber</span>
+  </header>
+
+  <main>
+    <!-- 1. Expert sets a rate -->
+    <section id="view-create" class="create" hidden>
+      <div class="hero">
+        <h1>Pay for <em class="accent">time</em>, not for promises.</h1>
+        <p class="subline">Book an expert, pay by the second over Fiber, stop any time.</p>
+        <div class="features">
+          <div class="feature-card">
+            <span class="feature-mark" aria-hidden="true">&#9201;</span>
+            <h2>Pay by the second</h2>
+            <p>Small payments, every few seconds. Nothing up front.</p>
+          </div>
+          <div class="feature-card">
+            <span class="feature-mark" aria-hidden="true">&#10005;</span>
+            <h2>Stop any time</h2>
+            <p>Either side hangs up and the meter stops at once.</p>
+          </div>
+          <div class="feature-card">
+            <span class="feature-mark" aria-hidden="true">&#10003;</span>
+            <h2>Instant receipts</h2>
+            <p>Every payment lands on Fiber with a hash you can check.</p>
+          </div>
+        </div>
+        <ol class="steps">
+          <li><span class="step-no">1</span> Set your rate</li>
+          <li><span class="step-no">2</span> Share the link</li>
+          <li><span class="step-no">3</span> Talk and it ticks</li>
+        </ol>
+      </div>
+
+      <div class="card narrow">
+        <h2 class="form-title">Get paid for every second you talk.</h2>
+        <p class="muted">Set your rate and share the link. Your client pays in small steps while the call runs. When either of you hangs up, payment stops.</p>
+        <form id="create-form">
+          <label>Your name <input name="expertName" required maxlength="60" placeholder="Ada Lovelace"></label>
+          <label>What is the call about? <input name="topic" required maxlength="120" placeholder="Calculus exam prep"></label>
+          <label class="rate-label">Rate per minute (CKB)
+            <span class="rate-field">
+              <input name="ratePerMinuteCkb" required inputmode="decimal" value="6" pattern="^\d+(\.\d{1,8})?$">
+              <span class="rate-unit">CKB / min</span>
+            </span>
+          </label>
+          <p class="hint" id="rate-hint"></p>
+          <button class="primary" type="submit">Create call link</button>
+          <p class="error" id="create-error" hidden></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. Links to share -->
+    <section id="view-links" class="card narrow" hidden>
+      <h1>Your call is ready</h1>
+      <p class="muted">Send the client link. Open your own link when it is time.</p>
+      <div class="link-row"><span>Client link</span><input id="client-link" readonly><button data-copy="client-link">Copy</button></div>
+      <div class="link-row"><span>Your link</span><input id="expert-link" readonly><button data-copy="expert-link">Copy</button></div>
+      <a id="open-expert" class="button primary">Open my call</a>
+    </section>
+
+    <!-- 3. Before joining -->
+    <section id="view-lobby" class="card narrow" hidden>
+      <p class="eyebrow" id="lobby-role"></p>
+      <h1 id="lobby-topic"></h1>
+      <p class="rate-big"><span id="lobby-rate"></span> CKB / min</p>
+      <ul class="facts">
+        <li>The meter only runs while you are both on the call.</li>
+        <li>Payment goes out every <span class="tick-s"></span> s, straight from your Fiber channel to the expert.</li>
+        <li>Hang up any time. You pay for the seconds used, nothing more.</li>
+      </ul>
+      <button class="primary" id="join-btn">Join call</button>
+      <p class="error" id="join-error" hidden></p>
+    </section>
+
+    <!-- 4. The call -->
+    <section id="view-call" class="call" hidden>
+      <div class="video" id="video"></div>
+      <aside class="meter card">
+        <div class="meter-head">
+          <span class="pill" id="status-pill">Waiting</span>
+          <span class="muted small" id="call-with"></span>
+        </div>
+        <div class="clock-wrap">
+          <div class="clock" id="clock">00:00</div>
+          <div class="tick-ring" role="img" aria-label="A payment lands every few seconds">
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle class="ring-track" cx="22" cy="22" r="19"></circle>
+              <circle class="ring-fill" cx="22" cy="22" r="19"></circle>
+            </svg>
+            <span class="tick-ring-label"><span class="tick-s"></span>s</span>
+          </div>
+        </div>
+        <div class="stats">
+          <div><span class="label">Paid to expert</span><strong id="paid">0.0000</strong> <small>CKB</small></div>
+          <div><span class="label">Rate</span><strong id="rate">0</strong> <small>CKB/min</small></div>
+          <div class="balance-row"><span class="label">Client channel balance</span><strong id="balance">&ndash;</strong> <small>CKB</small><span class="balance-bar" aria-hidden="true"><span class="balance-fill"></span></span></div>
+        </div>
+        <div class="notice" id="notice" hidden></div>
+        <button class="secondary" id="resume-btn" hidden>Resume payments</button>
+        <h3>Payments</h3>
+        <ol class="ledger" id="ledger"><li class="muted">First payment after <span class="tick-s"></span> s of call time.</li></ol>
+        <button class="danger" id="hangup-btn">Hang up</button>
+        <button class="link-button" id="fail-btn" hidden>Demo: make the next payment fail</button>
+      </aside>
+    </section>
+
+    <!-- 5. Receipt -->
+    <section id="view-receipt" class="card narrow receipt-card" hidden>
+      <p class="eyebrow">Receipt</p>
+      <h1 id="r-topic"></h1>
+      <dl class="receipt">
+        <dt>Expert</dt><dd id="r-expert"></dd>
+        <dt>Call time</dt><dd id="r-time"></dd>
+        <dt>Rate</dt><dd id="r-rate"></dd>
+        <dt>Total paid</dt><dd id="r-paid"></dd>
+        <dt>Payments</dt><dd id="r-count"></dd>
+        <dt>Ended by</dt><dd id="r-ended"></dd>
+      </dl>
+      <p class="notice error" id="r-unpaid" hidden></p>
+      <div class="tear" aria-hidden="true"></div>
+      <details><summary>Payment hashes</summary>
+        <ol class="ledger" id="r-ledger"></ol>
+        <button type="button" class="secondary copy-hashes" onclick="navigator.clipboard.writeText(Array.from(document.querySelectorAll('#r-ledger code')).map(function (c) { return c.textContent; }).join('\n')); this.textContent = 'Copied'; setTimeout(function (b) { b.textContent = 'Copy all hashes'; }.bind(null, this), 1500);">Copy all hashes</button>
+      </details>
+      <a href="/" class="button secondary">Set up a new call</a>
+    </section>
+  </main>
+  <footer>Built on Fiber Network &middot; CKB</footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
